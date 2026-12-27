@@ -373,11 +373,11 @@ Netzwerkverbindung zum Gateway und löse gegebenenfalls über den Button
 Wenn du Hilfe bei der Einrichtung, beim CSV-Import oder bei einem anderen
 Problem brauchst, kannst du mich gerne kontaktieren, am einfachsten über
 den [Issue-Tracker dieses
-Repositories](https://github.com/Lutarym/ha-lutarym-ppc-smgw/issues).
+Repositories](https://github.com/Lutarym/Smart-Meter-Gateway-by-Lutarym/issues).
 Besonders willkommen sind Rückmeldungen dazu, welche Messstellenbetreiber
 und Gateways funktionieren und welche nicht, denn sie helfen mir, die
 Kompatibilitätshinweise weiter zu verbessern.
 
 ## Lizenz
 
-[GPL-3.0](LICENSE)
+GNU General Public License v3.0 (GPL-3.0), siehe LICENSE.
