@@ -1,4 +1,4 @@
-# Integrationsversion: 2.9.6
+# Integrationsversion: 2.10.0
 """Sichtbare Texte, die direkt aus dem Code kommen, in vier Sprachen.
 
 Schlüssel ist jeweils der deutsche Text. Maßgeblich ist die in Home Assistant

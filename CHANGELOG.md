@@ -5,6 +5,10 @@ Die Versionsnummer muss immer mit `custom_components/lutarym_ppc_smgw/manifest.j
 ("version") und `custom_components/lutarym_ppc_smgw/const.py` (`VERSION`)
 übereinstimmen.
 
+## 2.10.0
+
+- Neu: Einrichtung, Entitäten, Meldungen und README auf Deutsch, Englisch, Französisch und Japanisch.
+
 ## 2.9.6
 
 - Fix: Findet die Integration keine Messwerte, schreibt sie nicht mehr die ganze Antwort des Gateways mit

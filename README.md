@@ -1,257 +1,237 @@
 # PPC Smart Meter Gateway (iMSys) by Lutarym
 
-Diese Home-Assistant-Integration liest ein **PPC Smart Meter Gateway**
-(LTE SMGW) lokal über seine **HAN-Schnittstelle** aus und bringt die
-Messwerte deines intelligenten Stromzählers direkt in Home Assistant.
+**English** · [Deutsch](README.de.md) · [Français](README.fr.md) · [日本語](README.ja.md)
 
-Dabei werden **alle Messwerte und Auswertungsprofile ausgelesen, die das
-Gateway bereitstellt**, und jeder einzelne davon bekommt seine eigene
-Home-Assistant-Entität. Dazu gehören zum Beispiel der Bezug
-(OBIS `1-0:1.8.0`), die Einspeisung (`1-0:2.8.0`) und die vom
-Messstellenbetreiber freigeschalteten Auswertungsprofile. Es wird also
-nichts vorab ausgewählt oder herausgefiltert: Du bekommst alles, was dein
-Gateway hergibt, und entscheidest in Home Assistant selbst, was du davon
-nutzen möchtest. Die wichtigsten Messwerte sind sofort aktiv, während
-seltener benötigte Metadaten-Entitäten zwar angelegt, aber zunächst
-deaktiviert bleiben, sodass du sie bei Bedarf mit einem Klick einschalten
-kannst.
+This Home Assistant integration reads a **PPC Smart Meter Gateway**
+(LTE SMGW) locally through its **HAN interface** and brings the readings of
+your German smart electricity meter straight into Home Assistant.
 
-Darüber hinaus kannst du die **historischen Verbrauchsdaten** deines
-Netzbetreibers nachträglich importieren, etwa aus dem Kundenportal der
-TraveNetz AG. Der Import schließt nahtlos an die laufende
-Home-Assistant-Statistik an, sodass keine spätere Reparatur der Werte
-nötig ist.
+It reads **all readings and evaluation profiles that the gateway provides**,
+and each of them gets its own Home Assistant entity. Examples are the grid
+draw (OBIS `1-0:1.8.0`), the feed-in (`1-0:2.8.0`) and the evaluation
+profiles enabled by your metering point operator. Nothing is preselected or
+filtered out: you get everything your gateway offers and decide in Home
+Assistant what you want to use. The most important readings are active right
+away, while metadata entities that are needed less often are created but
+disabled at first, so you can switch them on with one click if needed.
 
-> **Hardware-Kompatibilität**
+You can also import the **historical consumption data** of your grid operator
+afterwards, for example from the customer portal of TraveNetz AG. The import
+connects seamlessly to the running Home Assistant statistics, so no later
+repair of the values is necessary.
+
+The setup, the entities and the messages are available in German, English,
+French and Japanese.
+
+> **Hardware compatibility**
 >
-> Diese Integration wurde ausschließlich mit einem Gateway von PPC (Power
-> Plus Communications AG) entwickelt und getestet, wie es beispielsweise
-> die TraveNetz AG einsetzt. Da das BSI mit der Technischen Richtlinie
-> [TR-03109-1](https://www.bsi.bund.de/dok/7614914) eine gemeinsame
-> HAN-Schnittstelle für alle intelligenten Messsysteme vorschreibt, ist es
-> durchaus möglich, dass die Integration auch mit Gateways anderer
-> Hersteller zusammenarbeitet. Garantieren lässt sich das allerdings
-> nicht: Die Richtlinie vereinheitlicht vor allem die Transport- und
-> Sicherheitsebene (TLS, HTTP und die Digest-Authentifizierung), während
-> der konkrete Ablauf hinter der Weboberfläche des Geräts von Hersteller zu
-> Hersteller abweichen kann und hier nur für PPC-Geräte umgesetzt wurde.
-> Wenn du ein intelligentes Messsystem eines anderen Herstellers besitzt,
-> probiere die Integration gerne aus und [gib mir
-> Rückmeldung](#hilfe--kontakt). Eine Gewähr, dass alles zuverlässig läuft,
-> kann ich dir aber nicht geben.
+> This integration was developed and tested only with a gateway from PPC
+> (Power Plus Communications AG), as used for example by TraveNetz AG. Since
+> the BSI prescribes a common HAN interface for all smart metering systems in
+> its Technical Guideline
+> [TR-03109-1](https://www.bsi.bund.de/dok/7614914), the integration may well
+> work with gateways of other manufacturers too. This cannot be guaranteed,
+> however: the guideline mainly standardises the transport and security layer
+> (TLS, HTTP and digest authentication), while the actual procedure behind the
+> web interface of the device can differ between manufacturers and is
+> implemented here only for PPC devices. If you have a smart metering system
+> from another manufacturer, feel free to try the integration and [give me
+> feedback](#help--contact). I cannot guarantee that everything runs
+> reliably, though.
 
-## Inhalt
+## Contents
 
 - [Installation](#installation)
-- [Einrichtung](#einrichtung)
-- [Historische Daten importieren (CSV-Import)](#historische-daten-importieren-csv-import)
-- [Eingebauter Schutz vor Anomalien](#eingebauter-schutz-vor-anomalien)
-- [Service-Referenz](#service-referenz)
-- [Fehlerbehebung](#fehlerbehebung)
+- [Setup](#setup)
+- [Importing historical data (CSV import)](#importing-historical-data-csv-import)
+- [Built-in protection against anomalies](#built-in-protection-against-anomalies)
+- [Service reference](#service-reference)
+- [Troubleshooting](#troubleshooting)
 
 ## Installation
 
-### Über HACS
+### Via HACS
 
-1. Öffne in HACS unter Integrationen über das Menü (**⋮**) die
-   benutzerdefinierten Repositories.
-2. Trage die URL dieses Repositories ein und wähle als Kategorie
+1. In HACS, open the custom repositories from the menu (**⋮**) under
+   Integrations.
+2. Enter the URL of this repository and choose the category
    **Integration**.
-3. Installiere anschließend "PPC Smart Meter Gateway (iMSys) by Lutarym".
-4. Starte Home Assistant danach **komplett neu**.
+3. Then install "PPC Smart Meter Gateway (iMSys) by Lutarym".
+4. **Restart Home Assistant completely** afterwards.
 
-### Manuell
+### Manual
 
-Kopiere den gesamten Inhalt von `custom_components/lutarym_ppc_smgw/` in
-das Verzeichnis `config/custom_components/lutarym_ppc_smgw/` deiner
-Home-Assistant-Installation und starte Home Assistant anschließend neu.
+Copy the whole content of `custom_components/lutarym_ppc_smgw/` into the
+directory `config/custom_components/lutarym_ppc_smgw/` of your Home Assistant
+installation and then restart Home Assistant.
 
-## Einrichtung
+## Setup
 
-Gehe zu Einstellungen, dann zu Geräte & Dienste, und füge dort über
-"Integration hinzufügen" die "PPC Smart Meter Gateway"-Integration hinzu.
-Der Assistent führt dich durch die folgenden Schritte:
+Go to Settings, then Devices & services, and add the "PPC Smart Meter
+Gateway" integration there with "Add integration". The assistant guides you
+through the following steps:
 
-1. Zuerst gibst du die **Host- bzw. IP-Adresse** deines Gateways an. Die
-   Standardvorgabe ist `172.20.0.1`, und die Erreichbarkeit wird über Port
-   443 geprüft.
-2. Danach folgen die **HAN-Zugangsdaten**, die du von deinem
-   Messstellenbetreiber erhalten hast.
-3. Anschließend **wählst du die Zähler aus**, die als Sensoren angelegt
-   werden sollen.
-4. Optional kannst du zusätzlich **Auswertungsprofile auswählen**.
-5. Zum Schluss lassen sich optional **historische Daten importieren** (mehr
-   dazu im nächsten Abschnitt).
+1. First you enter the **host or IP address** of your gateway. The default is
+   `172.20.0.1`, and reachability is checked on port 443.
+2. Then come the **HAN credentials** you received from your metering point
+   operator.
+3. Next you **select the meters** that should be created as sensors.
+4. Optionally you can also **select evaluation profiles**.
+5. Finally you can optionally **import historical data** (more on this in the
+   next section).
 
-> **⚠️ Fehlen dir Messwerte wie die Einspeisung (`2.8.0`)? Dann müssen sie
-> beim Netzbetreiber freigeschaltet werden.**
+> **⚠️ Are readings such as the feed-in (`2.8.0`) missing? Then the grid
+> operator has to enable them.**
 >
-> Das Gateway liefert über die HAN-Schnittstelle nur jene Messwerte und
-> Auswertungsprofile, die dein Messstellen- oder Netzbetreiber dafür
-> freigeschaltet hat. Häufig ist standardmäßig nur der Bezug
-> (`1-0:1.8.0`) aktiv, während die Einspeisung (`1-0:2.8.0`) oder weitere
-> Werte fehlen, selbst wenn dein Zähler sie technisch längst erfasst.
-> Wenn erwartete Werte bei "Zähler auswählen" oder bei den
-> Auswertungsprofilen also gar nicht erst auftauchen, liegt das nicht an
-> dieser Integration, sondern an der fehlenden Freischaltung. Wende dich in
-> diesem Fall an deinen Netzbetreiber und bitte ausdrücklich darum, die
-> gewünschten OBIS-Kennzahlen für die HAN-Schnittstelle freizuschalten
-> (etwa `1-0:2.8.0` für die Einspeisung). Sobald das erledigt ist,
-> erscheinen die Werte beim nächsten Abruf automatisch.
+> Through the HAN interface the gateway only delivers readings and evaluation
+> profiles that your metering point or grid operator has enabled for it. Often
+> only the grid draw (`1-0:1.8.0`) is active by default, while the feed-in
+> (`1-0:2.8.0`) or other values are missing, even if your meter has long been
+> recording them. So if expected values do not show up at all under "Select
+> meters" or in the evaluation profiles, this is not caused by this
+> integration but by the missing activation. In this case contact your grid
+> operator and explicitly ask for the desired OBIS codes to be enabled for the
+> HAN interface (for example `1-0:2.8.0` for the feed-in). Once this is done,
+> the values appear automatically with the next query.
 
-### Welche IP-Adresse hat mein Gateway?
+### Which IP address does my gateway have?
 
-Eine deutschlandweit einheitliche HAN-IP gibt es leider nicht, denn sie
-hängt vom Messstellenbetreiber und der Konfiguration des Gateways ab.
-Folgende Anhaltspunkte helfen weiter:
+Unfortunately there is no uniform HAN IP across Germany, because it depends on
+the metering point operator and the configuration of the gateway. The
+following points help:
 
-- Die **Werkseinstellung bei PPC-Geräten** lautet laut
-  PPC-Verbraucherhandbuch `192.168.1.200`.
-- Die **TraveNetz AG** nutzt `172.20.0.1`, was zugleich die Standardvorgabe
-  dieser Integration ist und mit dieser Adresse entwickelt und getestet
-  wurde.
-- **Bei anderen Betreibern** findest du die HAN-IP meist in den
-  Zugangsunterlagen, die du zusammen mit den Zugangsdaten bekommen hast.
-  Ist im Gateway DHCP aktiviert, vergibt dein Router automatisch eine
-  Adresse; du kannst dann in der DHCP-Client-Liste deines Routers
-  nachsehen, welche IP das Gateway erhalten hat. Bei manchen Gateways ist
-  der DHCP-Server jedoch deaktiviert, sodass die HAN-Schnittstelle nur
-  unter der fest vom Betreiber vorgegebenen Adresse antwortet.
+- The **factory setting of PPC devices** is `192.168.1.200` according to the
+  PPC consumer manual.
+- **TraveNetz AG** uses `172.20.0.1`, which is also the default of this
+  integration and the address it was developed and tested with.
+- **With other operators** you usually find the HAN IP in the documents you
+  received together with the credentials. If DHCP is enabled in the gateway,
+  your router assigns an address automatically; you can then look up in the
+  DHCP client list of your router which IP the gateway received. On some
+  gateways the DHCP server is disabled, however, so the HAN interface only
+  answers at the address fixed by the operator.
 
-Passt die Standardvorgabe nicht, trägst du im ersten Schritt einfach die
-IP-Adresse ein, die dir dein Messstellenbetreiber genannt hat.
+If the default does not fit, simply enter the IP address given to you by your
+metering point operator in the first step.
 
-Am Ende der Einrichtung zeigt dir der Assistent eine Übersicht mit dem
-Ergebnis jedes Schritts. Das **Abrufintervall** kannst du danach jederzeit
-in den Optionen der Integration ändern. Voreingestellt sind 15 Minuten,
-was dem Ausleseintervall des Gateways entspricht; kürzer als 5 Minuten geht
-allerdings nicht.
+At the end of the setup the assistant shows an overview with the result of
+each step. You can change the **polling interval** at any time in the options
+of the integration. The default is 15 minutes, which matches the read-out
+interval of the gateway; less than 5 minutes is not possible.
 
-## Historische Daten importieren (CSV-Import)
+## Importing historical data (CSV import)
 
-Das Gateway wird erst ab dem Zeitpunkt der Ersteinrichtung von Home
-Assistant ausgelesen, weshalb die Statistik ohne Import auf diesen Zeitraum
-beschränkt bleibt. Mit einem **CSV-Import** trägst du die komplette
-Historie seit dem Zähler-Einbau nach, und zwar mit den echten Messwerten
-deines Netzbetreibers, ganz ohne Schätzung oder Skalierung.
+The gateway is only read from the moment of the first setup in Home Assistant,
+so without an import the statistics are limited to this period. With a **CSV
+import** you add the complete history since the meter was installed, using the
+real readings of your grid operator, without any estimation or scaling.
 
-### CSV von deinem Netzbetreiber besorgen
+### Getting the CSV from your grid operator
 
-Bei der TraveNetz AG (und vermutlich bei weiteren Netzbetreibern mit einem
-ähnlichen Kundenportal) exportierst du im Online-Kundenportal die
-Verbrauchswerte für OBIS `1-0:1.8.0` ("Energie bezogen") als CSV-Datei, am
-besten für den gesamten Zeitraum vom Zähler-Einbau bis heute. Unterstützt
-werden sowohl der tägliche als auch der viertelstündliche Export; für
-dynamische Stromtarife ist dabei der viertelstündliche Export der
-passende.
+At TraveNetz AG (and probably at other grid operators with a similar customer
+portal) you export the consumption values for OBIS `1-0:1.8.0` ("Energie
+bezogen") as a CSV file in the online customer portal, ideally for the whole
+period from the installation of the meter until today. Both the daily and the
+15-minute export are supported; for dynamic electricity tariffs the 15-minute
+export is the right one.
 
-> **Wichtig: Die CSV sollte möglichst aktuell sein.**
+> **Important: the CSV should be as recent as possible.**
 >
-> Lade die Datei unmittelbar vor dem Import aus dem Kundenportal herunter,
-> sodass sie bis zur aktuellsten verfügbaren Stunde reicht und idealerweise
-> höchstens eine Stunde alt ist. Der Grund liegt darin, dass der
-> importierte Verlauf an den aktuellen Zählerstand deines Gateways
-> angehängt wird. Klafft zwischen dem Ende der CSV und dem jetzigen
-> Zeitpunkt eine große Lücke, weil die Datei etwa schon Tage alt ist,
-> passen die importierte Historie und die laufende Messung nicht mehr sauber
-> zusammen. Besorge dir deshalb erst die frische CSV und importiere sie dann
-> sofort.
+> Download the file from the customer portal immediately before the import, so
+> that it reaches the latest available hour and is ideally no more than one
+> hour old. The reason is that the imported history is attached to the current
+> meter reading of your gateway. If there is a large gap between the end of the
+> CSV and now, for example because the file is days old, the imported history
+> and the running measurement no longer fit together cleanly. So get the fresh
+> CSV first and then import it right away.
 
-### Erwartetes CSV-Format
+### Expected CSV format
 
-Die Integration erwartet das Exportformat des TraveNetz-Kundenportals mit
-den folgenden Eigenschaften:
+The integration expects the export format of the TraveNetz customer portal
+with the following properties:
 
-- Als **Kodierung** UTF-8, mit oder ohne BOM.
-- Als **Trennzeichen** das Semikolon (`;`).
-- Als **Dezimaltrennzeichen** das Komma im deutschen Format, etwa
-  `0,706622`.
-- Die **ersten beiden Zeilen** sind Kopfzeilen und werden automatisch
-  übersprungen.
-- **Ab der dritten Zeile** folgt eine Datenzeile pro Messintervall mit
-  diesen Spalten:
+- **Encoding** UTF-8, with or without BOM.
+- **Separator** semicolon (`;`).
+- **Decimal separator** comma in the German format, for example `0,706622`.
+- The **first two lines** are header lines and are skipped automatically.
+- **From the third line** on there is one data line per measuring interval
+  with these columns:
 
-  | Spalte | Beispielinhalt | Bedeutung |
+  | Column | Example content | Meaning |
   |---|---|---|
-  | 1 | `24.11.2025 - 00:00:00` | Beginn des Intervalls in deutscher Lokalzeit (`DD.MM.YYYY - HH:MM:SS`) |
-  | 2 | `24.11.2025 - 00:15:00` | Ende des Intervalls, woraus sich die Intervalldauer ergibt |
-  | 3 | `0,706622` | mittlere Leistung dieses Intervalls in kW (Komma als Dezimaltrennzeichen) |
-  | 4 | `kW` | Einheit laut Export |
-  | 5 | `E` | Status-Kennzeichen des Netzbetreibers |
+  | 1 | `24.11.2025 - 00:00:00` | Start of the interval in German local time (`DD.MM.YYYY - HH:MM:SS`) |
+  | 2 | `24.11.2025 - 00:15:00` | End of the interval, which gives the interval length |
+  | 3 | `0,706622` | average power of this interval in kW (comma as decimal separator) |
+  | 4 | `kW` | Unit according to the export |
+  | 5 | `E` | Status flag of the grid operator |
 
-  Eine Beispielzeile aus dem viertelstündlichen Export sieht so aus:
+  An example line from the 15-minute export looks like this:
 
   ```
   "24.11.2025 - 00:00:00";"24.11.2025 - 00:15:00";"0,706622";"kW";"E";
   ```
 
-Ein wichtiger Hinweis zu Spalte 3: Dort steht die mittlere **Leistung in
-kW**, nicht direkt die Energiemenge, auch wenn der Export das manchmal
-etwas irreführend darstellt. Die Integration rechnet diesen Wert selbst
-korrekt in kWh um, sodass du an der CSV nichts anpassen musst. Sowohl der
-viertelstündliche als auch der tägliche Export werden dabei zuverlässig
-verarbeitet.
+An important note on column 3: it contains the average **power in kW**, not
+the amount of energy, even if the export sometimes presents this in a slightly
+misleading way. The integration converts this value correctly into kWh by
+itself, so you do not have to change anything in the CSV. Both the 15-minute
+and the daily export are processed reliably.
 
-Fehlende Intervalle erkennt die Integration an einem `-` anstelle eines
-Zahlenwerts. Fehlt ein einzelnes Intervall mitten im Datenbereich, wird es
-automatisch linear zwischen den beiden benachbarten echten Werten
-aufgefüllt. Fehlen dagegen Intervalle ganz am Anfang oder Ende, also vor
-der ersten oder nach der letzten echten Messung, werden diese Werte nicht
-erfunden. Die Zeitumstellung wird korrekt berücksichtigt, einschließlich
-des Wechsels zwischen Sommer- und Winterzeit in der Zeitzone
-Europe/Berlin.
+The integration recognises missing intervals by a `-` instead of a number. If a
+single interval is missing in the middle of the data range, it is filled
+linearly between the two neighbouring real values. If intervals are missing at
+the very beginning or end, that is before the first or after the last real
+measurement, these values are not made up. The change between summer and winter
+time in the time zone Europe/Berlin is handled correctly.
 
-Andere CSV-Formate, etwa mit einem Komma als Trennzeichen, mit englischem
-Zahlenformat oder mit einer anderen Spaltenreihenfolge, werden nicht
-unterstützt und führen beim Import zu einer Fehlermeldung.
+Other CSV formats, for example with a comma as separator, with English number
+format or with a different column order, are not supported and lead to an error
+message during the import.
 
-### Was beim Import passiert
+### What happens during the import
 
-Damit die importierte Historie exakt zum tatsächlichen Zählerstand passt,
-geht der Import in drei Schritten vor:
+So that the imported history matches the actual meter reading exactly, the
+import works in three steps:
 
-1. Zuerst wird der **aktuelle Zählerstand** deines Gateways ausgelesen
-   (OBIS `1-0:1.8.0`, "Energie bezogen").
-2. Dieser Wert wird auf die **letzte Zeile deiner CSV** gelegt, also auf
-   den jüngsten Zeitpunkt in der Datei.
-3. Von dort aus werden die CSV-Werte **rückwärts in die Vergangenheit**
-   eingetragen, indem Stunde für Stunde der jeweilige Verbrauch abgezogen
-   wird, bis der Anfang der Datei erreicht ist.
+1. First the **current meter reading** of your gateway is read (OBIS
+   `1-0:1.8.0`, "Energie bezogen").
+2. This value is placed on the **last line of your CSV**, that is on the most
+   recent point in time in the file.
+3. From there the CSV values are entered **backwards into the past** by
+   subtracting the consumption hour by hour until the beginning of the file is
+   reached.
 
-Auf diese Weise stimmt das Ende der importierten Reihe garantiert mit dem
-echten aktuellen Zählerstand überein, und der Verlauf geht lückenlos in die
-laufende Aufzeichnung über.
+In this way the end of the imported series is guaranteed to match the real
+current meter reading, and the history continues without a gap into the running
+recording.
 
-Genau deshalb sollte die CSV möglichst frisch sein, wie oben bereits
-erwähnt: Je näher die letzte CSV-Zeile am aktuellen Zeitpunkt liegt, desto
-genauer passt der importierte Verlauf zum realen Zählerstand. Ist die Datei
-dagegen schon mehrere Stunden oder Tage alt, wird der aktuelle Wert auf
-einen zu weit zurückliegenden Zeitpunkt gelegt, und die jüngste Zeit fehlt
-im Import.
+This is exactly why the CSV should be as fresh as possible, as mentioned above:
+the closer the last CSV line is to the current time, the more precisely the
+imported history fits the real meter reading. If the file is already several
+hours or days old, the current value is placed on a point too far in the past,
+and the most recent time is missing in the import.
 
-### Import beim Einrichten
+### Import during setup
 
-Im letzten Schritt des Einrichtungsassistenten ("Historische Daten
-importieren") stehen dir zwei Felder zur Verfügung. Über den
-**CSV-Datei-Upload** lädst du die exportierte Datei hoch. Beim **Wert an
-der ersten Zeile (kWh)** trägst du optional einen Startzählerstand ein,
-falls deine CSV nicht am Tag des Zähler-Einbaus beginnt.
+In the last step of the setup assistant ("Optional: import historical data")
+you have two fields. With the **CSV file upload** you upload the exported file.
+Under **start value (kWh)** you can optionally enter a starting meter reading if
+your CSV does not begin on the day the meter was installed.
 
-Lässt du den Datei-Upload leer, findet kein Import statt, und die
-Integration wird ganz normal ohne historische Daten eingerichtet.
-Andernfalls startet der Import automatisch nach Abschluss der Einrichtung,
-sobald die Entitäten existieren, und meldet das Ergebnis als
-Benachrichtigung in Home Assistant.
+If you leave the file upload empty, no import takes place and the integration
+is set up normally without historical data. Otherwise the import starts
+automatically after the setup, as soon as the entities exist, and reports the
+result as a notification in Home Assistant.
 
-Damit der importierte Verlauf sauber an die laufende Statistik anschließt,
-richtest du die Integration am besten zuerst ein, wartest einen ersten
-Live-Abruf ab und importierst erst danach die CSV.
+So that the imported history connects cleanly to the running statistics, it is
+best to set up the integration first, wait for a first live query and only then
+import the CSV.
 
-### Import nachträglich (bestehende Installation)
+### Importing later (existing installation)
 
-Du kannst den Import auch später auslösen, ohne die Integration neu
-einzurichten. Rufe dazu unter Entwicklerwerkzeuge und dann Aktionen den
-Service `lutarym_ppc_smgw.import_history` auf:
+You can also start the import later without setting up the integration again. To
+do so, call the service `lutarym_ppc_smgw.import_history` under Developer tools,
+Actions:
 
 ```yaml
 action: lutarym_ppc_smgw.import_history
@@ -260,16 +240,15 @@ data:
   start_value: 0
 ```
 
-Dafür muss die CSV-Datei vorher auf dem Home-Assistant-Host liegen, zum
-Beispiel über das File-Editor-Add-on im Verzeichnis `/config/`. Pfad und
-Dateiname im Beispiel passt du entsprechend an.
+For this the CSV file must already be on the Home Assistant host, for example
+placed in the directory `/config/` with the File Editor add-on. Adjust the path
+and file name in the example accordingly.
 
-Bevor du den echten Import startest, kannst du ihn mit `dry_run: true`
-gefahrlos durchrechnen lassen. In diesem Modus ermittelt der Service das
-komplette Ergebnis und meldet, was er schreiben würde, also die Anzahl der
-Stundenpunkte, die Aufschlüsselung nach Monaten sowie den errechneten
-Start- und Endwert, ohne dabei tatsächlich etwas in die Statistik zu
-schreiben. So prüfst du Format und Größenordnung vorab:
+Before you start the real import, you can have it calculated safely with
+`dry_run: true`. In this mode the service determines the complete result and
+reports what it would write, that is the number of hourly points, the breakdown
+by month and the calculated start and end value, without actually writing
+anything to the statistics. This way you check format and magnitude in advance:
 
 ```yaml
 action: lutarym_ppc_smgw.import_history
@@ -278,106 +257,95 @@ data:
   dry_run: true
 ```
 
-Die Angabe `target_entity` kannst du weglassen, wenn nur ein einziges
-Gateway konfiguriert ist, denn dann wird die Ziel-Entität automatisch
-gefunden. Bei mehreren Gateways musst du sie dagegen ausdrücklich angeben,
-etwa `sensor.ppc_smgw_1_8_0`.
+You can leave out `target_entity` if only one gateway is configured, because
+the target entity is then found automatically. With several gateways you have to
+specify it explicitly, for example `sensor.ppc_smgw_1_8_0`.
 
-Rufst du den Import erneut auf, überschreibt er einen vorherigen Import für
-den abgedeckten Zeitraum vollständig. Das ist praktisch, wenn du
-beispielsweise eine aktuellere CSV mit mehr Tagen einspielen möchtest.
+If you run the import again, it completely overwrites a previous import for the
+period covered. This is useful, for example, if you want to load a more recent
+CSV with more days.
 
-## Eingebauter Schutz vor Anomalien
+## Built-in protection against anomalies
 
-Für Sensoren mit `state_class: total_increasing` verlässt sich die
-Integration auf die eigene Langzeit-Statistik von Home Assistant. Diese
-erkennt einen fallenden Rohwert automatisch als Zähler-Reset und führt die
-Summe trotzdem korrekt fort. Zwei Mechanismen sorgen dafür, dass diese
-Statistik erst gar keine fehlerhaften Ausgangsdaten erhält.
+For sensors with `state_class: total_increasing` the integration relies on the
+long-term statistics of Home Assistant itself. They automatically recognise a
+falling raw value as a meter reset and still continue the sum correctly. Two
+mechanisms make sure that these statistics do not receive faulty data in the
+first place.
 
-Der erste ist eine **Verbindungstoleranz** im Coordinator: Bis zu drei
-aufeinanderfolgende fehlgeschlagene Auslesezyklen führen nicht dazu, dass
-die Entität als "nicht verfügbar" gilt, sondern der letzte bekannte Wert
-bleibt aktiv. Das ist wichtig, weil eine kurzzeitig nicht verfügbare
-Entität von Home Assistant fälschlich als Reset gewertet werden kann. Erst
-wenn der Ausfall länger anhält, wird die Entität wie gewohnt als nicht
-verfügbar markiert.
+The first is a **connection tolerance** in the coordinator: up to three
+consecutive failed read-out cycles do not make the entity "unavailable"; the
+last known value stays active instead. This is important because Home Assistant
+can mistake a briefly unavailable entity for a reset. Only if the outage lasts
+longer is the entity marked as unavailable as usual.
 
-Der zweite Mechanismus ist eine **Plausibilitätsprüfung**, ebenfalls im
-Coordinator. Offensichtlich unsinnige Messwerte, also negative Werte,
-Rücksprünge oder ein unplausibler Sprung von mehr als 20 kWh innerhalb
-eines Zyklus, werden verworfen, bevor sie in die Entität oder die Statistik
-gelangen. Stattdessen bleibt der letzte bekannte plausible Wert stehen, und
-der echte Wert wird beim nächsten plausiblen Zyklus übernommen. Nach einem
-Import oder einem Neustart wird der Referenzwert für diese Prüfung aus dem
-importierten Endstand beziehungsweise dem letzten bekannten Zustand
-rekonstruiert, damit schon der allererste Abruf abgesichert ist.
+The second mechanism is a **plausibility check**, also in the coordinator.
+Obviously nonsensical readings, that is negative values, backward jumps or an
+implausible jump of more than 20 kWh within one cycle, are discarded before they
+reach the entity or the statistics. The last known plausible value stays in
+place instead, and the real value is taken over in the next plausible cycle.
+After an import or a restart the reference value for this check is rebuilt from
+the imported final reading or the last known state, so that even the very first
+query is protected.
 
-Für echte Datenlücken, wie sie etwa nach einem längeren Ausfall jenseits
-der Verbindungstoleranz entstehen, bleibt der CSV-Import der genauere Weg,
-weil er echte Messwerte statt einer Schätzung verwendet.
+For real gaps in the data, such as after a longer outage beyond the connection
+tolerance, the CSV import remains the more accurate way because it uses real
+readings instead of an estimate.
 
-## Service-Referenz
+## Service reference
 
-| Service | Zweck | Wichtigste Felder |
+| Service | Purpose | Main fields |
 |---|---|---|
-| `lutarym_ppc_smgw.import_history` | Historische Verbrauchsdaten importieren | `csv_path`, `start_value` |
+| `lutarym_ppc_smgw.import_history` | Import historical consumption data | `csv_path`, `start_value` |
 
-Alle Felder dieses Service sind optional:
+All fields of this service are optional:
 
-- `csv_path` gibt den Pfad zur TraveNetz-CSV auf dem Home-Assistant-Host
-  an. Das ist der übliche Weg.
-- `start_value` legt den Startzählerstand in kWh für die erste CSV-Zeile
-  fest. Voreingestellt ist 0.
-- `target_entity` bestimmt die Ziel-Entität und wird bei genau einem
-  Gateway automatisch ermittelt.
-- `dry_run` löst einen reinen Testlauf aus, ohne etwas zu schreiben.
-  Voreingestellt ist `false`.
-- `source_entity`, `start_date` und `monthly_kwh` dienen einer
-  alternativen Importquelle aus einer bereits vorhandenen Entität mit
-  optionaler monatlicher Skalierung. Das ist ein Sonderfall, den du für den
-  normalen CSV-Import nicht benötigst.
+- `csv_path` is the path to the TraveNetz CSV on the Home Assistant host. This
+  is the usual way.
+- `start_value` sets the starting meter reading in kWh for the first CSV line.
+  The default is 0.
+- `target_entity` sets the target entity and is determined automatically if
+  there is exactly one gateway.
+- `dry_run` triggers a pure test run without writing anything. The default is
+  `false`.
+- `source_entity`, `start_date` and `monthly_kwh` are for an alternative import
+  source from an already existing entity with optional monthly scaling. This is
+  a special case you do not need for the normal CSV import.
 
-Die vollständigen Feldbeschreibungen erscheinen direkt im
-Home-Assistant-Formular unter Entwicklerwerkzeuge und Aktionen.
+The complete field descriptions appear directly in the Home Assistant form under
+Developer tools, Actions.
 
-## Fehlerbehebung
+## Troubleshooting
 
-**Ein erwarteter Messwert fehlt, zum Beispiel die Einspeisung (`2.8.0`).**
-In aller Regel ist dieser Wert vom Netzbetreiber nicht für die
-HAN-Schnittstelle freigeschaltet, es handelt sich also nicht um einen
-Fehler der Integration. Wie du die Freischaltung anfragst, steht im
-hervorgehobenen Hinweis im Abschnitt [Einrichtung](#einrichtung).
+**An expected reading is missing, for example the feed-in (`2.8.0`).** As a rule
+the grid operator has not enabled this value for the HAN interface, so it is not
+a fault of the integration. How to ask for the activation is described in the
+highlighted note in the section [Setup](#setup).
 
-**Der CSV-Import schlägt fehl oder meldet "keine verwertbaren
-Datenzeilen".** Prüfe in diesem Fall das Format wie im Abschnitt
-[Erwartetes CSV-Format](#erwartetes-csv-format) beschrieben. Portale
-anderer Netzbetreiber können ein abweichendes Exportformat verwenden, das
-nicht unterstützt wird.
+**The CSV import fails or reports that there are no usable data lines.** In this
+case check the format as described in the section [Expected CSV
+format](#expected-csv-format). Portals of other grid operators may use a
+different export format that is not supported.
 
-**Nach der Einrichtung erscheinen mehrere Entitäten mit ähnlichem Namen.**
-Das kann passieren, wenn das Gerät mehrfach neu eingerichtet wurde. Prüfe
-unter Entwicklerwerkzeuge und Statistiken, welche Entität aktuell noch
-lebendig ist, und entferne veraltete Karteileichen bei Bedarf über die
-Funktion "Probleme beheben" der Statistik-Übersicht.
+**Several entities with similar names appear after the setup.** This can happen
+if the device was set up several times. Check under Developer tools, Statistics
+which entity is currently alive, and remove outdated leftovers if needed with
+the function for fixing issues in the statistics overview.
 
-**Im Protokoll tauchen Verbindungsfehler auf ("Server disconnected").**
-Einzelne, seltene Aussetzer werden toleriert, denn die Entität bleibt bis
-zu drei aufeinanderfolgende fehlgeschlagene Zyklen auf dem letzten
-bekannten Wert. Halten die Verbindungsprobleme dagegen an, prüfe die
-Netzwerkverbindung zum Gateway und löse gegebenenfalls über den Button
-"Gateway neu starten" der Integration einen Neustart aus.
+**Connection errors appear in the log ("Server disconnected").** Individual,
+rare dropouts are tolerated, because the entity stays at the last known value for
+up to three consecutive failed cycles. If the connection problems continue,
+check the network connection to the gateway and, if necessary, trigger a restart
+with the gateway restart button of the integration.
 
-## Hilfe & Kontakt
+## Help & contact
 
-Wenn du Hilfe bei der Einrichtung, beim CSV-Import oder bei einem anderen
-Problem brauchst, kannst du mich gerne kontaktieren, am einfachsten über
-den [Issue-Tracker dieses
-Repositories](https://github.com/Lutarym/Smart-Meter-Gateway-by-Lutarym/issues).
-Besonders willkommen sind Rückmeldungen dazu, welche Messstellenbetreiber
-und Gateways funktionieren und welche nicht, denn sie helfen mir, die
-Kompatibilitätshinweise weiter zu verbessern.
+If you need help with the setup, the CSV import or another problem, feel free to
+contact me, most easily through the [issue tracker of this
+repository](https://github.com/Lutarym/Smart-Meter-Gateway-by-Lutarym/issues).
+Feedback on which metering point operators and gateways work and which do not is
+especially welcome, because it helps me to improve the compatibility notes.
 
-## Lizenz
+## License
 
-GNU General Public License v3.0 (GPL-3.0), siehe LICENSE.
+GNU General Public License v3.0 (GPL-3.0), see LICENSE.
