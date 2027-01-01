@@ -1,0 +1,122 @@
+# Legt nach einer grünen Prüfung auf main selbst ein Release an, sobald in den
+# unten genannten Dateien eine neue, höhere Versionsnummer steht.
+# Gibt es den Tag schon, passiert nichts.
+name: Release
+
+on:
+  workflow_run:
+    workflows: ["HACS Action", "Hassfest"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      # Ruhezeit in Sekunden, damit mehrere Uploads hintereinander in einem Release landen
+      RUHEZEIT: 300
+      # Alle Stellen mit der Versionsnummer, sie müssen übereinstimmen.
+      # JSON-Datei: Feld "version". Sonst: Datei|Text, der vor der Nummer steht.
+      VERSIONSSTELLEN: |
+        custom_components/lutarym_ppc_smgw/manifest.json
+        custom_components/lutarym_ppc_smgw/const.py|VERSION
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Warten, bis beide Prüfungen grün sind
+        id: pruefungen
+        run: |
+          for W in hacs.yml hassfest.yml; do
+            GRUEN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$W/runs?head_sha=$SHA&branch=main&per_page=1" --jq '.workflow_runs[0].conclusion // "offen"')"
+            echo "$W: $GRUEN"
+            [ "$GRUEN" = success ] || { echo "::notice::$W ist noch nicht grün, kein Release."; exit 0; }
+          done
+          echo "gruen=ja" >> "$GITHUB_OUTPUT"
+      - name: Version prüfen und Release anlegen
+        if: steps.pruefungen.outputs.gruen == 'ja'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ende() { echo "::notice::$1"; exit 0; }
+          fehler() { echo "::error::$1"; exit 1; }
+          ist_aktuell() { [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$SHA" ]; }
+
+          ist_aktuell || ende "Auf main liegt schon ein neuerer Stand, dessen Prüfung entscheidet."
+
+          VERSIONEN=""
+          while IFS='|' read -r DATEI TEXT; do
+            [ -n "$DATEI" ] || continue
+            [ -f "$DATEI" ] || fehler "$DATEI fehlt, bitte VERSIONSSTELLEN in release.yml anpassen."
+            if [ -z "$TEXT" ]; then
+              V="$(jq -r '.version // empty' "$DATEI")"
+            else
+              V="$(TEXT="$TEXT" perl -ne 'if (/(?<!\w)\Q$ENV{TEXT}\E\s*[=:]?\s*["\x27]?v?(\d+(?:\.\d+)+)/) { print $1; exit }' "$DATEI")"
+            fi
+            [[ "$V" =~ ^[0-9]+(\.[0-9]+)+$ ]] || fehler "Keine gültige Versionsnummer in $DATEI gefunden (gelesen: '$V')."
+            echo "$DATEI: $V"
+            VERSIONEN+="$V"$'\n'
+          done <<< "$VERSIONSSTELLEN"
+
+          ANZAHL="$(printf '%s' "$VERSIONEN" | sort -u | wc -l)"
+          V="$(printf '%s' "$VERSIONEN" | head -n 1)"
+          LETZTE="$(git tag --list | sed -nE 's/^v?([0-9]+(\.[0-9]+)+)$/\1/p' | sort -V | tail -n 1)"
+
+          if [ "$ANZAHL" = 1 ]; then
+            if git tag --list | grep -qxE "v?${V//./\\.}"; then
+              ende "Version $V ist schon veröffentlicht."
+            fi
+            if [ -n "$LETZTE" ] && [ "$(printf '%s\n' "$LETZTE" "$V" | sort -V | tail -n 1)" != "$V" ]; then
+              fehler "Version $V ist niedriger als das letzte Release $LETZTE."
+            fi
+          fi
+
+          echo "Warte $RUHEZEIT Sekunden auf weitere Uploads."
+          sleep "$RUHEZEIT"
+          ist_aktuell || ende "Inzwischen wurde weiter hochgeladen, die nächste Prüfung entscheidet."
+          if [ "$ANZAHL" = 1 ] && [ -n "$(git ls-remote origin "refs/tags/v$V" "refs/tags/$V")" ]; then
+            ende "Version $V wurde inzwischen von Hand veröffentlicht."
+          fi
+          [ "$ANZAHL" = 1 ] || fehler "Die Versionsnummern stimmen nicht überein, siehe Liste oben. Es wurde kein Release angelegt."
+
+          # Text: Abschnitte dieser Version aus dem CHANGELOG, sonst die Commits seit dem letzten Release
+          NOTIZEN="$RUNNER_TEMP/notizen.md"
+          : > "$NOTIZEN"
+          if [ -f CHANGELOG.md ]; then
+            V="$V" perl -CSD -ne '
+              if (/^(#+)\s+(.*)/) {
+                my ($t, $titel) = (length $1, $2);
+                if ($titel =~ /^\[?v?\Q$ENV{V}\E(?![\d.])/) { $an = $t; print "$eltern\n" if $t > 2 && $eltern; next }
+                $an = 0 if $an && $t <= $an;
+                $eltern = $_ if $t == 2;
+              }
+              print if $an;
+            ' CHANGELOG.md > "$NOTIZEN"
+          fi
+          if ! grep -q '[^[:space:]]' "$NOTIZEN"; then
+            VORHER="$(git tag --list --sort=-v:refname --merged HEAD | head -n 1)"
+            git log --no-merges --format='- %s' ${VORHER:+"$VORHER.."}HEAD | grep -v '^- Add files via upload$' > "$NOTIZEN" || true
+            if [ -n "$VORHER" ]; then
+              printf '\n%s\n' "https://github.com/$GITHUB_REPOSITORY/compare/$VORHER...v$V" >> "$NOTIZEN"
+            fi
+          fi
+
+          gh release create "v$V" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "v$V" --notes-file "$NOTIZEN"
+          echo "::notice::Release v$V angelegt."
