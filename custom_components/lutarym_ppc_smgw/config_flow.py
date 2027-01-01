@@ -52,6 +52,7 @@ from .const import (
     DOMAIN,
     VERSION,
 )
+from .texte import LANGUAGES, language, tr, variants
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,12 +76,17 @@ _FIELD_LABELS = {
 }
 
 
+def _labelled(user_input: dict[str, Any], label: str, key: str) -> Any:
+    """Wert eines Felds lesen, dessen Feldname die übersetzte Beschriftung ist."""
+    for name in (*variants(label), key):
+        if user_input.get(name) is not None:
+            return user_input[name]
+    return None
+
+
 def _field(user_input: dict[str, Any], key: str) -> Any:
     """Wert eines Import-Felds lesen (lesbarer Feldname oder interner Schlüssel)."""
-    value = user_input.get(_FIELD_LABELS[key])
-    if value is None:
-        value = user_input.get(key)
-    return value
+    return _labelled(user_input, _FIELD_LABELS[key], key)
 
 
 # Auswahl des Abrufintervalls (Minuten). Die Beschriftungen kommen direkt aus
@@ -101,27 +107,27 @@ LABEL_RESTART_TIME = "Uhrzeit für den wöchentlichen Neustart"
 _WEEKDAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 
 
-def _restart_fields(entry: Any) -> dict:
+def _restart_fields(hass: HomeAssistant, entry: Any) -> dict:
     """Formularfelder für den täglichen Gateway Neustart (mit gespeicherten Werten)."""
     return {
         vol.Optional(
-            LABEL_RESTART_ON,
+            tr(hass, LABEL_RESTART_ON),
             default=bool(entry.options.get(CONF_RESTART_ENABLED, False)),
         ): selector.BooleanSelector(),
         vol.Optional(
-            LABEL_RESTART_DAY,
+            tr(hass, LABEL_RESTART_DAY),
             default=str(entry.options.get(CONF_RESTART_WEEKDAY, DEFAULT_RESTART_WEEKDAY)),
         ): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=[
-                    selector.SelectOptionDict(value=str(i), label=name)
+                    selector.SelectOptionDict(value=str(i), label=tr(hass, name))
                     for i, name in enumerate(_WEEKDAYS)
                 ],
                 mode=selector.SelectSelectorMode.DROPDOWN,
             )
         ),
         vol.Optional(
-            LABEL_RESTART_TIME,
+            tr(hass, LABEL_RESTART_TIME),
             default=str(entry.options.get(CONF_RESTART_TIME, DEFAULT_RESTART_TIME)),
         ): selector.TimeSelector(),
     }
@@ -129,9 +135,9 @@ def _restart_fields(entry: Any) -> dict:
 
 def _restart_values(user_input: dict[str, Any], entry: Any) -> dict[str, Any]:
     """Liest die Neustart Felder aus dem Formular (lesbarer Name oder Schlüssel)."""
-    enabled = user_input.get(LABEL_RESTART_ON, user_input.get(CONF_RESTART_ENABLED))
-    when = user_input.get(LABEL_RESTART_TIME, user_input.get(CONF_RESTART_TIME))
-    day = user_input.get(LABEL_RESTART_DAY, user_input.get(CONF_RESTART_WEEKDAY))
+    enabled = _labelled(user_input, LABEL_RESTART_ON, CONF_RESTART_ENABLED)
+    when = _labelled(user_input, LABEL_RESTART_TIME, CONF_RESTART_TIME)
+    day = _labelled(user_input, LABEL_RESTART_DAY, CONF_RESTART_WEEKDAY)
     if day is None:
         day = entry.options.get(CONF_RESTART_WEEKDAY, DEFAULT_RESTART_WEEKDAY)
     return {
@@ -152,11 +158,18 @@ LABEL_INTERVAL = (
 )
 
 
-def _interval_selector(current_minutes: int) -> selector.SelectSelector:
+def _interval_selector(
+    hass: HomeAssistant, current_minutes: int
+) -> selector.SelectSelector:
     """Auswahlfeld für das Abrufintervall (ein bisher gesetzter Sonderwert bleibt wählbar)."""
-    choices = list(_INTERVAL_CHOICES_MIN)
+    choices = [(m, tr(hass, label)) for m, label in _INTERVAL_CHOICES_MIN]
     if current_minutes not in [m for m, _ in choices]:
-        choices.append((current_minutes, f"alle {current_minutes} Minuten (bisheriger Wert)"))
+        choices.append(
+            (
+                current_minutes,
+                tr(hass, "alle {minutes} Minuten (bisheriger Wert)", minutes=current_minutes),
+            )
+        )
         choices.sort()
     return selector.SelectSelector(
         selector.SelectSelectorConfig(
@@ -177,7 +190,7 @@ _CLEAR_YES = "yes"
 _CLEAR_NO = "no"
 
 
-def _clear_question_schema() -> vol.Schema:
+def _clear_question_schema(hass: HomeAssistant) -> vol.Schema:
     """Auswahlfeld Ja/Nein. Die Texte kommen direkt aus dem Code, daher ist
     die Frage auch ohne Übersetzungsdatei eindeutig lesbar."""
     return vol.Schema(
@@ -187,11 +200,11 @@ def _clear_question_schema() -> vol.Schema:
                     options=[
                         selector.SelectOptionDict(
                             value=_CLEAR_NO,
-                            label="Nein, vorhandene Werte nur überschreiben",
+                            label=tr(hass, "Nein, vorhandene Werte nur überschreiben"),
                         ),
                         selector.SelectOptionDict(
                             value=_CLEAR_YES,
-                            label="Ja, ALLE vorhandenen Werte dieses Sensors vorher löschen (nicht rückgängig zu machen)",
+                            label=tr(hass, "Ja, ALLE vorhandenen Werte dieses Sensors vorher löschen (nicht rückgängig zu machen)"),
                         ),
                     ],
                     mode=selector.SelectSelectorMode.LIST,
@@ -287,8 +300,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
         self._selected_tariff_ids: list[str] = []
         # Fortschritts-/Statuszeilen für die zweisprachige Häkchen-Liste,
         # die zwischen den Einrichtungsschritten angezeigt wird (siehe
-        # _status_block). Jeder Eintrag: (de, en).
-        self._status_lines: list[tuple[str, str]] = []
+        # _status_block). Jeder Eintrag: (de, en, fr, ja).
+        self._status_lines: list[tuple[str, str, str, str]] = []
         # Gemerkte Entry-Daten für den abschließenden summary-Schritt.
         self._entry_data: dict[str, Any] = {}
         # Reconfigure: neue Daten und Warteschlange der gewählten Import-Schritte.
@@ -333,19 +346,19 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
             self._httpx_client = None
             self._client = None
 
-    def _add_status(self, de: str, en: str) -> None:
+    def _add_status(self, de: str, en: str, fr: str, ja: str) -> None:
         """Fügt eine erledigte (grüne) Statuszeile hinzu."""
-        self._status_lines.append((de, en))
+        self._status_lines.append((de, en, fr, ja))
 
-    def _status_block(self, pending: list[tuple[str, str]] | None = None) -> str:
-        """Baut den zweisprachigen Fortschritts-Block (Markdown) für die
+    def _status_block(self, pending: list[tuple[str, str, str, str]] | None = None) -> str:
+        """Baut den viersprachigen Fortschritts-Block (Markdown) für die
 
         Anzeige über einem Einrichtungsschritt: bereits erledigte Prüfungen
         mit grünem Haken, noch offene Schritte mit leerem Kästchen. Die
         Sprache richtet sich nach der aktiven Home-Assistant-Sprache; kann
         sie nicht bestimmt werden, wird Deutsch genutzt.
 
-        `pending` sind optionale, noch offene Schritte (de, en), die unter
+        `pending` sind optionale, noch offene Schritte (de, en, fr, ja), die unter
         den erledigten mit ⬜ angezeigt werden.
 
         Vollständig gegen Fehler abgesichert: Diese Methode darf unter
@@ -354,17 +367,17 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
         Einrichtungsdialog blockieren (leere Seite mit Ladeanzeige).
         """
         try:
-            lang = "de"
-            try:
-                lang = (self.hass.config.language or "de").split("-")[0].lower()
-            except (AttributeError, TypeError):
-                lang = "de"
-            idx = 1 if lang == "en" else 0
+            idx = LANGUAGES.index(language(self.hass))
 
             if not self._status_lines and not pending:
                 return ""
 
-            header = "**Setup progress**" if idx == 1 else "**Einrichtungs-Fortschritt**"
+            header = (
+                "**Einrichtungs-Fortschritt**",
+                "**Setup progress**",
+                "**Progression de la configuration**",
+                "**設定の進行状況**",
+            )[idx]
             lines = [header, ""]
             for entry in self._status_lines:
                 lines.append(f"✅ {entry[idx]}")
@@ -398,6 +411,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._add_status(
                     f"Gateway erreichbar ({host}:443, TLS)",
                     f"Gateway reachable ({host}:443, TLS)",
+                    f"Passerelle joignable ({host}:443, TLS)",
+                    f"ゲートウェイに接続可能 ({host}:443, TLS)",
                 )
                 return await self.async_step_credentials()
 
@@ -464,6 +479,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                     self._add_status(
                         f"Zugangsdaten gültig · Firmware {fw}",
                         f"Credentials valid · firmware {fw}",
+                        f"Identifiants valides · firmware {fw}",
+                        f"ログイン情報は有効 · ファームウェア {fw}",
                     )
                 else:
                     self._add_status(
@@ -487,8 +504,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 "version": VERSION,
                 "status": self._status_block(
                     pending=[
-                        ("Zugangsdaten prüfen", "Verify credentials"),
-                        ("Zähler auswählen", "Select meters"),
+                        ("Zugangsdaten prüfen", "Verify credentials", "Vérifier les identifiants", "ログイン情報を確認"),
+                        ("Zähler auswählen", "Select meters", "Sélectionner les compteurs", "メーターを選択"),
                     ]
                 ),
             },
@@ -513,6 +530,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                     self._add_status(
                         f"{len(self._meters)} Zähler am Gateway gefunden",
                         f"{len(self._meters)} meter(s) found on gateway",
+                        f"{len(self._meters)} compteur(s) trouvé(s) sur la passerelle",
+                        f"ゲートウェイで{len(self._meters)}台のメーターを検出",
                     )
             except (PPCSmgwConnectionError, PPCSmgwAuthError) as err:
                 # Kann bei PPCSmgwAuthError passieren, wenn die Session
@@ -558,7 +577,7 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 "debug_info": "",
                 "version": VERSION,
                 "status": self._status_block(
-                    pending=[("Zähler auswählen", "Select meters")]
+                    pending=[("Zähler auswählen", "Select meters", "Sélectionner les compteurs", "メーターを選択")]
                 ),
             },
         )
@@ -627,8 +646,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 "version": VERSION,
                 "status": self._status_block(
                     pending=[
-                        ("Auswertungsprofile wählen", "Select evaluation profiles"),
-                        ("Historien-Import (optional)", "History import (optional)"),
+                        ("Auswertungsprofile wählen", "Select evaluation profiles", "Choisir les profils d'évaluation", "評価プロファイルを選択"),
+                        ("Historien-Import (optional)", "History import (optional)", "Import de l'historique (facultatif)", "履歴インポート(任意)"),
                     ]
                 ),
             },
@@ -711,17 +730,23 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._add_status(
                     "Historien-Import vorbereitet (wird nach Einrichtung ausgeführt)",
                     "History import prepared (runs after setup)",
+                    "Import de l'historique préparé (exécuté après la configuration)",
+                    "履歴インポートを準備しました(設定後に実行)",
                 )
             if history_payload_export:
                 entry_data[ATTR_HISTORY_IMPORT_EXPORT] = history_payload_export
                 self._add_status(
                     "Historien-Import für 2.8.0 vorbereitet (wird nach Einrichtung ausgeführt)",
                     "History import for 2.8.0 prepared (runs after setup)",
+                    "Import de l'historique pour 2.8.0 préparé (exécuté après la configuration)",
+                    "2.8.0の履歴インポートを準備しました(設定後に実行)",
                 )
             if not history_payload and not history_payload_export:
                 self._add_status(
                     "Kein Historien-Import gewählt (übersprungen)",
                     "No history import selected (skipped)",
+                    "Aucun import de l'historique choisi (ignoré)",
+                    "履歴インポートは選択されていません(省略)",
                 )
 
             # Daten für die folgenden Schritte merken (zweiter Login, dann
@@ -738,6 +763,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
             self._add_status(
                 f"{meter_n} Zähler, {tariff_n} Auswertungsprofil(e) ausgewählt",
                 f"{meter_n} meter(s), {tariff_n} evaluation profile(s) selected",
+                f"{meter_n} compteur(s), {tariff_n} profil(s) d'évaluation sélectionné(s)",
+                f"メーター{meter_n}台、評価プロファイル{tariff_n}件を選択",
             )
 
         kwh_selector = selector.NumberSelector(
@@ -747,15 +774,15 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         schema = vol.Schema(
             {
-                vol.Optional(LABEL_UPLOAD_IMPORT): selector.FileSelector(
+                vol.Optional(tr(self.hass, LABEL_UPLOAD_IMPORT)): selector.FileSelector(
                     selector.FileSelectorConfig(accept=".csv,text/csv")
                 ),
-                vol.Optional(LABEL_START_IMPORT): kwh_selector,
+                vol.Optional(tr(self.hass, LABEL_START_IMPORT)): kwh_selector,
                 # Zweiter, getrennter Import für 2.8.0 (Einspeisung).
-                vol.Optional(LABEL_UPLOAD_EXPORT): selector.FileSelector(
+                vol.Optional(tr(self.hass, LABEL_UPLOAD_EXPORT)): selector.FileSelector(
                     selector.FileSelectorConfig(accept=".csv,text/csv")
                 ),
-                vol.Optional(LABEL_START_EXPORT): kwh_selector,
+                vol.Optional(tr(self.hass, LABEL_START_EXPORT)): kwh_selector,
             }
         )
         return self.async_show_form(
@@ -764,7 +791,7 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={
                 "version": VERSION,
                 "status": self._status_block(
-                    pending=[("Historien-Import (optional)", "History import (optional)")]
+                    pending=[("Historien-Import (optional)", "History import (optional)", "Import de l'historique (facultatif)", "履歴インポート(任意)")]
                 ),
             },
         )
@@ -785,20 +812,26 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 "Existing statistics are deleted before the import"
                 if clear
                 else "Existing statistics are kept, values are overwritten",
+                "Les statistiques existantes seront supprimées avant l'import"
+                if clear
+                else "Les statistiques existantes sont conservées, les valeurs sont écrasées",
+                "インポート前に既存の統計を削除します"
+                if clear
+                else "既存の統計は保持し、値を上書きします",
             )
             return await self.async_step_export_credentials()
 
         targets = [
             label
             for key, label in (
-                (ATTR_HISTORY_IMPORT, "1.8.0 (Netzbezug)"),
-                (ATTR_HISTORY_IMPORT_EXPORT, "2.8.0 (Einspeisung)"),
+                (ATTR_HISTORY_IMPORT, tr(self.hass, "1.8.0 (Netzbezug)")),
+                (ATTR_HISTORY_IMPORT_EXPORT, tr(self.hass, "2.8.0 (Einspeisung)")),
             )
             if key in self._entry_data
         ]
         return self.async_show_form(
             step_id="history_clear",
-            data_schema=_clear_question_schema(),
+            data_schema=_clear_question_schema(self.hass),
             description_placeholders={
                 "targets": ", ".join(targets),
                 "version": VERSION,
@@ -829,6 +862,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._add_status(
                     "Zweiter Login für 2.8.0 übersprungen",
                     "Second login for 2.8.0 skipped",
+                    "Second accès pour 2.8.0 ignoré",
+                    "2.8.0用の2つ目のログインを省略",
                 )
                 return await self.async_step_summary()
 
@@ -846,6 +881,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                     self._add_status(
                         f"Zweiter Login für 2.8.0 gültig · {meter_count} Zähler",
                         f"Second login for 2.8.0 valid · {meter_count} meter(s)",
+                        f"Second accès pour 2.8.0 valide · {meter_count} compteur(s)",
+                        f"2.8.0用の2つ目のログインは有効 · メーター{meter_count}台",
                     )
                     return await self.async_step_summary()
 
@@ -873,6 +910,8 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                         (
                             "Zweiter Login für 2.8.0 (optional)",
                             "Second login for 2.8.0 (optional)",
+                            "Second accès pour 2.8.0 (facultatif)",
+                            "2.8.0用の2つ目のログイン(任意)",
                         )
                     ]
                 ),
@@ -1126,11 +1165,11 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
                         options=[
                             selector.SelectOptionDict(
                                 value="1.8.0",
-                                label="Historie importieren für 1.8.0 (Netzbezug)",
+                                label=tr(self.hass, "Historie importieren für 1.8.0 (Netzbezug)"),
                             ),
                             selector.SelectOptionDict(
                                 value="2.8.0",
-                                label="Historie importieren für 2.8.0 (Einspeisung)",
+                                label=tr(self.hass, "Historie importieren für 2.8.0 (Einspeisung)"),
                             ),
                         ],
                         multiple=True,
@@ -1156,14 +1195,16 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
         # erhalten, falls es ein Sonderwert ist.
         recommended = DEFAULT_SCAN_INTERVAL_SECONDS // 60
         if user_input is not None:
-            chosen = user_input.get(LABEL_INTERVAL, user_input.get(CONF_SCAN_INTERVAL))
+            chosen = _labelled(user_input, LABEL_INTERVAL, CONF_SCAN_INTERVAL)
             self._reconfigure_scan_interval = int(chosen if chosen is not None else current) * 60
             self._reconfigure_restart = _restart_values(user_input, reconfigure_entry)
             return await self._async_next_reconfigure_import()
         schema = vol.Schema(
             {
-                vol.Required(LABEL_INTERVAL, default=str(recommended)): _interval_selector(current),
-                **_restart_fields(reconfigure_entry),
+                vol.Required(
+                    tr(self.hass, LABEL_INTERVAL), default=str(recommended)
+                ): _interval_selector(self.hass, current),
+                **_restart_fields(self.hass, reconfigure_entry),
             }
         )
         return self.async_show_form(step_id="reconfigure_interval", data_schema=schema)
@@ -1197,14 +1238,14 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
         targets = [
             label
             for key, label in (
-                (ATTR_HISTORY_IMPORT, "1.8.0 (Netzbezug)"),
-                (ATTR_HISTORY_IMPORT_EXPORT, "2.8.0 (Einspeisung)"),
+                (ATTR_HISTORY_IMPORT, tr(self.hass, "1.8.0 (Netzbezug)")),
+                (ATTR_HISTORY_IMPORT_EXPORT, tr(self.hass, "2.8.0 (Einspeisung)")),
             )
             if key in self._reconfigure_data
         ]
         return self.async_show_form(
             step_id="reconfigure_clear",
-            data_schema=_clear_question_schema(),
+            data_schema=_clear_question_schema(self.hass),
             description_placeholders={
                 "targets": ", ".join(targets),
                 "version": VERSION,
@@ -1239,10 +1280,10 @@ class PPCSmgwConfigFlow(ConfigFlow, domain=DOMAIN):
         start_key = LABEL_START_IMPORT if obis == "1.8.0" else LABEL_START_EXPORT
         schema = vol.Schema(
             {
-                vol.Optional(upload_key): selector.FileSelector(
+                vol.Optional(tr(self.hass, upload_key)): selector.FileSelector(
                     selector.FileSelectorConfig(accept=".csv,text/csv")
                 ),
-                vol.Optional(start_key): selector.NumberSelector(
+                vol.Optional(tr(self.hass, start_key)): selector.NumberSelector(
                     selector.NumberSelectorConfig(
                         mode=selector.NumberSelectorMode.BOX, unit_of_measurement="kWh"
                     )
@@ -1366,7 +1407,7 @@ class PPCSmgwOptionsFlow(OptionsFlow):
                     CONF_TARIFF_IDS: user_input.get(CONF_TARIFF_IDS, []),
                     # Minuten (UI) -> Sekunden (intern).
                     CONF_SCAN_INTERVAL: int(
-                        user_input.get(LABEL_INTERVAL, user_input.get(CONF_SCAN_INTERVAL))
+                        _labelled(user_input, LABEL_INTERVAL, CONF_SCAN_INTERVAL)
                     )
                     * 60,
                     **_restart_values(user_input, self._config_entry),
@@ -1395,9 +1436,10 @@ class PPCSmgwOptionsFlow(OptionsFlow):
                     selector.SelectSelectorConfig(options=tariff_options, multiple=True)
                 ),
                 vol.Required(
-                    LABEL_INTERVAL, default=str(current_scan_interval_minutes)
-                ): _interval_selector(current_scan_interval_minutes),
-                **_restart_fields(self._config_entry),
+                    tr(self.hass, LABEL_INTERVAL),
+                    default=str(current_scan_interval_minutes),
+                ): _interval_selector(self.hass, current_scan_interval_minutes),
+                **_restart_fields(self.hass, self._config_entry),
             }
         )
         return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

@@ -60,6 +60,7 @@ from .const import (
 from .coordinator import METER_OBIS_SEPARATOR, PPCSmgwCoordinator
 from .history_import import HistoryImportError, import_history
 from .travenetz_import import import_csv_history
+from .texte import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -339,9 +340,11 @@ async def _async_run_history_job(
             "Einrichtung nicht finden - Import wird übersprungen.",
             obis,
         )
-        message = (
-            f"Historien-Import konnte nicht durchgeführt werden: keine Entity "
-            f"für OBIS {obis} gefunden."
+        message = tr(
+            hass,
+            "Historien-Import konnte nicht durchgeführt werden: keine Entity "
+            "für OBIS {obis} gefunden.",
+            obis=obis,
         )
     else:
         try:
@@ -419,28 +422,50 @@ async def _async_run_history_job(
                 if seed_val is not None:
                     coordinator.seed_last_good_value(target_entity, float(seed_val))
                 if summary.get("mode") == "backward_from_anchor":
-                    bridge_note = (
-                        f" (rückwärts gerechnet ab Live-Anker "
-                        f"{summary['anchor_end_value_kwh']:.2f} kWh auf der letzten CSV-Zeile)"
+                    bridge_note = tr(
+                        hass,
+                        " (rückwärts gerechnet ab Live-Anker {anchor} kWh auf der letzten CSV-Zeile)",
+                        anchor=f"{summary['anchor_end_value_kwh']:.2f}",
                     )
                 elif summary.get("bridge_skipped_reason"):
-                    bridge_note = f" (⚠️ Brücke NICHT geschrieben: {summary['bridge_skipped_reason']})"
+                    bridge_note = tr(
+                        hass,
+                        " (⚠️ Brücke NICHT geschrieben: {reason})",
+                        reason=summary["bridge_skipped_reason"],
+                    )
                 elif summary.get("bridged_hours_to_now"):
-                    bridge_note = f" (+ {summary['bridged_hours_to_now']} Std. bis jetzt überbrückt)"
+                    bridge_note = tr(
+                        hass,
+                        " (+ {hours} Std. bis jetzt überbrückt)",
+                        hours=summary["bridged_hours_to_now"],
+                    )
                 else:
-                    bridge_note = " (Vorwärts-Modus, kein Live-Anker verfügbar)"
-                message = (
-                    f"1:1-CSV-Import für {target_entity} abgeschlossen "
-                    f"({summary['csv_path']}).\n\n"
-                    f"Zeitraum: {summary['first_timestamp']} bis "
-                    f"{summary['last_timestamp']}{bridge_note}\n"
-                    f"Start: {summary['start_value_kwh']} kWh\n"
-                    f"Ende: {summary['final_computed_kwh']} kWh\n"
-                    f"{summary['hourly_points']} Stundenwerte geschrieben.\n"
-                    f"{'Vorhandene Statistik wurde vorher gelöscht.' if summary.get('cleared_existing_statistics') else 'Vorhandene Statistik wurde nicht gelöscht.'} "
-                    f"{summary.get('rebased_following_hours', 0)} Live-Stunden "
-                    f"nach dem CSV-Ende wurden auf die neue Kette angepasst.\n\n"
-                    f"Monatsaufteilung: {breakdown}"
+                    bridge_note = tr(hass, " (Vorwärts-Modus, kein Live-Anker verfügbar)")
+                message = tr(
+                    hass,
+                    "1:1-CSV-Import für {entity} abgeschlossen ({path}).\n\n"
+                    "Zeitraum: {first} bis {last}{note}\n"
+                    "Start: {start} kWh\n"
+                    "Ende: {end} kWh\n"
+                    "{points} Stundenwerte geschrieben.\n"
+                    "{cleared} {rebased} Live-Stunden nach dem CSV-Ende wurden auf die neue Kette angepasst.\n\n"
+                    "Monatsaufteilung: {breakdown}",
+                    entity=target_entity,
+                    path=summary["csv_path"],
+                    first=summary["first_timestamp"],
+                    last=summary["last_timestamp"],
+                    note=bridge_note,
+                    start=summary["start_value_kwh"],
+                    end=summary["final_computed_kwh"],
+                    points=summary["hourly_points"],
+                    cleared=tr(
+                        hass,
+                        "Vorhandene Statistik wurde vorher gelöscht."
+                        if summary.get("cleared_existing_statistics")
+                        else "Vorhandene Statistik wurde nicht gelöscht.",
+                    ),
+                    rebased=summary.get("rebased_following_hours", 0),
+                    breakdown=breakdown,
                 )
             else:
                 end_value = float(payload["end_value"])
@@ -462,29 +487,37 @@ async def _async_run_history_job(
                 breakdown = ", ".join(
                     f"{k}: {v:.1f} kWh" for k, v in summary["monthly_breakdown_kwh"].items()
                 )
-                message = (
-                    f"Historien-Import für {target_entity} abgeschlossen.\n\n"
-                    f"Start: {summary['start_value_kwh']} kWh am {summary['start_date']}\n"
-                    f"Ende: {summary['final_computed_kwh']} kWh "
-                    f"(Ziel: {summary['end_value_kwh']} kWh)\n"
-                    f"{summary['hourly_points']} Stundenwerte geschrieben.\n\n"
-                    f"Monatsaufteilung: {breakdown}"
+                message = tr(
+                    hass,
+                    "Historien-Import für {entity} abgeschlossen.\n\n"
+                    "Start: {start} kWh am {date}\n"
+                    "Ende: {end} kWh (Ziel: {target} kWh)\n"
+                    "{points} Stundenwerte geschrieben.\n\n"
+                    "Monatsaufteilung: {breakdown}",
+                    entity=target_entity,
+                    start=summary["start_value_kwh"],
+                    date=summary["start_date"],
+                    end=summary["final_computed_kwh"],
+                    target=summary["end_value_kwh"],
+                    points=summary["hourly_points"],
+                    breakdown=breakdown,
                 )
             _LOGGER.info("SMGW Historien-Import erfolgreich: %s", summary)
         except HistoryImportError as err:
             _LOGGER.error("SMGW Historien-Import fehlgeschlagen: %s", err)
-            message = f"Historien-Import fehlgeschlagen: {err}"
+            message = tr(hass, "Historien-Import fehlgeschlagen: {err}", err=err)
         except Exception:  # noqa: BLE001 - darf das Setup der Integration nicht mitreissen
             _LOGGER.exception("SMGW Historien-Import: unerwarteter Fehler")
-            message = (
+            message = tr(
+                hass,
                 "Historien-Import mit einem unerwarteten Fehler abgebrochen - "
-                "siehe Protokoll für Details."
+                "siehe Protokoll für Details.",
             )
 
     persistent_notification.async_create(
         hass,
         message,
-        title=f"PPC SMGW Historien-Import {obis}",
+        title=tr(hass, "PPC SMGW Historien-Import {obis}", obis=obis),
         notification_id=f"{DOMAIN}_history_import_{obis}_{entry.entry_id}",
     )
 
@@ -536,13 +569,22 @@ def _find_target_entity(
 
     if not matches:
         raise HistoryImportError(
-            f"Keine Entity mit OBIS {obis} gefunden - bitte 'target_entity' "
-            "im Service-Aufruf explizit angeben."
+            tr(
+                hass,
+                "Keine Entity mit OBIS {obis} gefunden - bitte 'target_entity' "
+                "im Service-Aufruf explizit angeben.",
+                obis=obis,
+            )
         )
     if len(matches) > 1:
         raise HistoryImportError(
-            f"Mehrere Entities mit OBIS {obis} gefunden ({', '.join(matches)}) "
-            "- bitte 'target_entity' im Service-Aufruf explizit angeben."
+            tr(
+                hass,
+                "Mehrere Entities mit OBIS {obis} gefunden ({matches}) "
+                "- bitte 'target_entity' im Service-Aufruf explizit angeben.",
+                obis=obis,
+                matches=", ".join(matches),
+            )
         )
     return matches[0]
 
@@ -643,20 +685,32 @@ async def _async_handle_import_history(hass: HomeAssistant, call: ServiceCall) -
 
     if not call.data.get(ATTR_START_DATE) or not call.data.get(ATTR_SOURCE_ENTITY):
         raise HistoryImportError(
-            "Entweder 'csv_path' (1:1-Import) ODER 'start_date' zusammen mit "
-            "'source_entity' (skalierter Import) müssen angegeben werden."
+            tr(
+                hass,
+                "Entweder 'csv_path' (1:1-Import) ODER 'start_date' zusammen mit "
+                "'source_entity' (skalierter Import) müssen angegeben werden.",
+            )
         )
 
     if state is None or state.state in (None, "unknown", "unavailable"):
         raise HistoryImportError(
-            f"Ziel-Entity '{target_entity}' hat aktuell keinen gültigen Zustand - "
-            "Import abgebrochen."
+            tr(
+                hass,
+                "Ziel-Entity '{entity}' hat aktuell keinen gültigen Zustand - "
+                "Import abgebrochen.",
+                entity=target_entity,
+            )
         )
     try:
         raw_value = float(str(state.state).replace(",", "."))
     except ValueError as err:
         raise HistoryImportError(
-            f"Zustand von '{target_entity}' ('{state.state}') ist keine Zahl."
+            tr(
+                hass,
+                "Zustand von '{entity}' ('{state}') ist keine Zahl.",
+                entity=target_entity,
+                state=state.state,
+            )
         ) from err
 
     unit = (state.attributes.get("unit_of_measurement") or "").strip().lower()

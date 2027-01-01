@@ -35,6 +35,7 @@ from .coordinator import (
     gateway_gueltig_ab,
     gateway_obis_status,
 )
+from .texte import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -104,7 +105,11 @@ def _short_label(coordinator: PPCSmgwCoordinator, key: str, is_tariff: bool) -> 
     if is_tariff:
         profile_name = key[len(TARIFF_KEY_PREFIX):]
         tokens = re.split(r"[_\-.]", profile_name.upper())
-        picked = [_TARIFF_NAME_TOKENS[t] for t in tokens if t in _TARIFF_NAME_TOKENS]
+        picked = [
+            tr(coordinator.hass, _TARIFF_NAME_TOKENS[t])
+            for t in tokens
+            if t in _TARIFF_NAME_TOKENS
+        ]
         if picked:
             return " ".join(dict.fromkeys(picked))  # Duplikate entfernen, Reihenfolge behalten
         return profile_name[:20]
@@ -186,12 +191,12 @@ class PPCSmgwIntegrationVersionSensor(CoordinatorEntity[PPCSmgwCoordinator], Sen
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "Integrations-Version"
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: PPCSmgwCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_integration_version"
+        self._attr_name = tr(coordinator.hass, "Integrations-Version")
         self._attr_device_info = build_device_info(coordinator, entry)
 
     @property
@@ -204,12 +209,12 @@ class PPCSmgwIpAddressSensor(CoordinatorEntity[PPCSmgwCoordinator], SensorEntity
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "IP-Adresse"
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: PPCSmgwCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_ip_address"
+        self._attr_name = tr(coordinator.hass, "IP-Adresse")
         self._attr_device_info = build_device_info(coordinator, entry)
         self._host = entry.data[CONF_HOST]
 
@@ -227,12 +232,12 @@ class PPCSmgwUsernameSensor(CoordinatorEntity[PPCSmgwCoordinator], SensorEntity)
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "Benutzername"
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: PPCSmgwCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_username"
+        self._attr_name = tr(coordinator.hass, "Benutzername")
         self._attr_device_info = build_device_info(coordinator, entry)
         self._username = entry.data[CONF_USERNAME]
 
@@ -257,7 +262,7 @@ class PPCSmgwObisActiveSensor(CoordinatorEntity[PPCSmgwCoordinator], SensorEntit
         self, coordinator: PPCSmgwCoordinator, entry: ConfigEntry, obis: str, name: str
     ) -> None:
         super().__init__(coordinator)
-        self._attr_name = name
+        self._attr_name = tr(coordinator.hass, name)
         self._attr_unique_id = f"{entry.entry_id}_obis_active_{obis}"
         self._attr_device_info = build_device_info(coordinator, entry)
         self._obis = obis
@@ -275,12 +280,12 @@ class PPCSmgwGueltigAbSensor(CoordinatorEntity[PPCSmgwCoordinator], SensorEntity
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_name = "Zugang gültig ab"
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: PPCSmgwCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_zugang_gueltig_ab"
+        self._attr_name = tr(coordinator.hass, "Zugang gültig ab")
         self._attr_device_info = build_device_info(coordinator, entry)
 
     @property
@@ -388,7 +393,7 @@ class PPCSmgwFieldSensor(CoordinatorEntity[PPCSmgwCoordinator], SensorEntity):
         self._field_key = field_key
         self._attr_unique_id = f"{entry.entry_id}_{key}_{field_key}"
         short = _short_label(coordinator, key, is_tariff)
-        self._attr_name = f"{short} {label}"
+        self._attr_name = f"{short} {tr(coordinator.hass, label)}"
         self._attr_device_info = build_device_info(coordinator, entry)
         # Von allen Zusatzfeldern bleibt standardmäßig nur "Zähleradresse"
         # ("Zählernummer") aktiv - alle übrigen (Tarif-Konfigurationsdaten

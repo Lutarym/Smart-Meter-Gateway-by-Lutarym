@@ -22,6 +22,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .api import PPCSmgwError
 from .const import DOMAIN
 from .coordinator import PPCSmgwCoordinator, build_device_info
+from .texte import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,12 +47,12 @@ class PPCSmgwRestartButton(CoordinatorEntity[PPCSmgwCoordinator], ButtonEntity):
     """
 
     _attr_has_entity_name = True
-    _attr_name = "Gateway neu starten"
     _attr_device_class = ButtonDeviceClass.RESTART
 
     def __init__(self, coordinator: PPCSmgwCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{entry.entry_id}_restart_gateway"
+        self._attr_name = tr(coordinator.hass, "Gateway neu starten")
         self._attr_device_info = build_device_info(coordinator, entry)
 
     async def async_press(self) -> None:
@@ -62,5 +63,7 @@ class PPCSmgwRestartButton(CoordinatorEntity[PPCSmgwCoordinator], ButtonEntity):
         except PPCSmgwError as err:
             # Als HomeAssistantError, damit die Oberfläche eine lesbare
             # Meldung zeigt statt eines unbehandelten Fehlers im Log.
-            raise HomeAssistantError(f"Gateway-Neustart fehlgeschlagen: {err}") from err
+            raise HomeAssistantError(
+                tr(self.hass, "Gateway-Neustart fehlgeschlagen: {err}", err=err)
+            ) from err
         # Bewusst kein logout() - siehe Docstring von PPCSmgwClient.selftest().

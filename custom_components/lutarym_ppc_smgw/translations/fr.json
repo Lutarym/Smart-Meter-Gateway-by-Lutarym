@@ -1,0 +1,195 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connecter la PPC Smart Meter Gateway (by Lutarym)",
+        "description": "Saisissez l'adresse IP ou le nom d'hôte de votre passerelle. L'accessibilité sur le port 443 est vérifiée avant la saisie des identifiants.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "host": "Adresse IP / nom d'hôte"
+        }
+      },
+      "credentials": {
+        "title": "Connexion à la passerelle",
+        "description": "{status}\n\nLa passerelle à l'adresse {host} est joignable. Saisissez les identifiants HAN fournis par votre exploitant de point de mesure (Messstellenbetreiber).\n\nVersion installée de l'intégration : {version}\n\n{debug_info}",
+        "data": {
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Renouveler la connexion à la passerelle",
+        "description": "La passerelle à l'adresse {host} a refusé les identifiants enregistrés. Saisissez les identifiants HAN actuels. Après un changement de mot de passe, il peut s'écouler un certain temps avant que le nouveau soit actif dans la passerelle.\n\nVersion installée de l'intégration : {version}\n\n{debug_info}",
+        "data": {
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe"
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier la connexion à la passerelle",
+        "description": "Modifiez l'hôte, le nom d'utilisateur ou le mot de passe de cette passerelle. Vos entités, l'historique et les statistiques importées sont conservés ; seules les données de connexion changent. En option, saisissez un second accès pour 2.8.0 uniquement. Laisser les deux champs vides le supprime.\n\nEn option, importez à nouveau l'historique : choisissez ci-dessous pour quelle valeur vous voulez téléverser un CSV TraveNetz. Chaque valeur choisie a sa propre étape. Sans choix, rien n'est importé.\n\nVersion installée de l'intégration : {version}\n\n{debug_info}",
+        "data": {
+          "host": "Adresse IP / nom d'hôte",
+          "username": "Nom d'utilisateur",
+          "password": "Mot de passe",
+          "username_export": "Second accès pour 2.8.0 : nom d'utilisateur (facultatif)",
+          "password_export": "Second accès pour 2.8.0 : mot de passe (facultatif)",
+          "import_obis": "Importer l'historique (facultatif)"
+        }
+      },
+      "meters": {
+        "title": "Sélectionner les compteurs",
+        "description": "{status}\n\nLes compteurs suivants ont été trouvés sur la passerelle. Choisissez ceux pour lesquels des capteurs doivent être créés.\n\nVersion installée de l'intégration : {version}\n\n{debug_info}",
+        "data": {
+          "meter_ids": "Compteurs"
+        }
+      },
+      "tariffs": {
+        "title": "Sélectionner les profils d'évaluation",
+        "description": "{status}\n\nLes profils d'évaluation suivants (Auswertungsprofile) sont visibles avec ces identifiants HAN. Il peut s'agir aussi de profils expirés issus d'anciens changements de fournisseur. Choisissez ceux pour lesquels des entités doivent être créées.\n\nVersion installée de l'intégration : {version}\n\n{debug_info}",
+        "data": {
+          "tariff_ids": "Profils d'évaluation"
+        }
+      },
+      "history": {
+        "title": "Facultatif : importer des données historiques",
+        "description": "{status}\n\nTéléversez un fichier d'export TraveNetz pour OBIS 1-0:1.8.0 (soutirage) afin de l'importer, sans mise à l'échelle ni autre entité. Les exports journaliers et par quart d'heure sont pris en charge (également pour les tarifs dynamiques). Les valeurs sont calculées à rebours depuis le relevé actuel du compteur (en direct de la passerelle) ; aucune valeur de départ n'est nécessaire. Laissez les deux champs vides pour passer cette étape.\n\nEn option, téléversez de la même manière un second fichier d'export TraveNetz pour OBIS 1-0:2.8.0 (injection). L'import 2.8.0 ne fonctionne que si la passerelle fournit 2.8.0 (par le premier ou le second accès).\n\n**Ordre des champs :** 1er téléversement = fichier pour 1.8.0 (soutirage), 2e valeur de départ 1.8.0, 3e téléversement = fichier pour 2.8.0 (injection), 4e valeur de départ 2.8.0.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "csv_upload": "Export CSV TraveNetz pour 1.8.0 (soutirage)",
+          "start_value": "Valeur de départ 1.8.0 (secours uniquement, si aucune valeur en direct n'est disponible)",
+          "csv_upload_export": "Export CSV TraveNetz pour 2.8.0 (injection)",
+          "start_value_export": "Valeur de départ 2.8.0 (secours uniquement, si aucune valeur en direct n'est disponible)"
+        },
+        "data_description": {
+          "csv_upload": "Fichier pour 1.8.0 (soutirage). Laisser vide pour ne rien importer.",
+          "start_value": "Nécessaire uniquement si aucune valeur en direct n'est disponible.",
+          "csv_upload_export": "Fichier pour 2.8.0 (injection). Laisser vide pour ne rien importer.",
+          "start_value_export": "Nécessaire uniquement si aucune valeur en direct n'est disponible."
+        }
+      },
+      "export_credentials": {
+        "title": "Second accès pour 2.8.0 (facultatif)",
+        "description": "{status}\n\nCertains gestionnaires de réseau délivrent des identifiants HAN distincts pour le soutirage (1.8.0) et l'injection (2.8.0). Saisissez ici le second accès ; il sert à récupérer les valeurs 2.8.0. Laissez les deux champs vides pour passer cette étape : 2.8.0 est alors récupéré comme auparavant par le premier accès, si celui-ci le fournit.\n\nVersion installée de l'intégration : {version}\n\n{debug_info}",
+        "data": {
+          "username_export": "Nom d'utilisateur (2.8.0)",
+          "password_export": "Mot de passe (2.8.0)"
+        }
+      },
+      "summary": {
+        "title": "Terminer la configuration",
+        "description": "{status}\n\nToutes les étapes sont terminées. Cliquez sur **Valider** pour créer l'intégration.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "confirm": "Terminer la configuration"
+        }
+      },
+      "reconfigure_import_1_8_0": {
+        "title": "Import de l'historique 1.8.0 (soutirage)",
+        "description": "Téléversez ici le CSV TraveNetz pour 1.8.0 (soutirage, « Energie bezogen »). Sans fichier, rien n'est importé pour 1.8.0.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "csv_upload": "Fichier CSV pour 1.8.0 (soutirage)",
+          "start_value": "Valeur de départ 1.8.0 (secours uniquement)"
+        }
+      },
+      "reconfigure_import_2_8_0": {
+        "title": "Import de l'historique 2.8.0 (injection)",
+        "description": "Téléversez ici le CSV TraveNetz pour 2.8.0 (injection, « Energie geliefert »). Sans fichier, rien n'est importé pour 2.8.0.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "csv_upload_export": "Fichier CSV pour 2.8.0 (injection)",
+          "start_value_export": "Valeur de départ 2.8.0 (secours uniquement)"
+        }
+      },
+      "history_clear": {
+        "title": "Supprimer les statistiques existantes ?",
+        "description": "{status}\n\nPour l'import de {targets}, les statistiques à long terme existantes de ce capteur peuvent être entièrement supprimées au préalable. Cela supprime aussi toutes les valeurs antérieures au début du CSV et ne peut pas être annulé. Les valeurs en direct postérieures à la fin du CSV sont conservées.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "clear_existing": "Supprimer les statistiques existantes avant l'import"
+        }
+      },
+      "reconfigure_clear": {
+        "title": "Supprimer les statistiques existantes ?",
+        "description": "Pour l'import de {targets}, les statistiques à long terme existantes de ce capteur peuvent être entièrement supprimées au préalable. Cela supprime aussi toutes les valeurs antérieures au début du CSV et ne peut pas être annulé. Les valeurs en direct postérieures à la fin du CSV sont conservées.\n\nVersion installée de l'intégration : {version}",
+        "data": {
+          "clear_existing": "Supprimer les statistiques existantes avant l'import"
+        }
+      },
+      "reconfigure_interval": {
+        "title": "Intervalle d'interrogation",
+        "description": "À quelle fréquence interroger la passerelle ? Recommandé : toutes les 24 heures. Trop de requêtes peuvent bloquer l'interface HAN."
+      }
+    },
+    "error": {
+      "invalid_auth": "Connexion refusée par la passerelle (HTTP 401) : nom d'utilisateur ou mot de passe incorrect.",
+      "parsing_error": "La connexion a réussi (les identifiants sont corrects !), mais la page de réponse de la passerelle n'a pas pu être lue. Détails ci-dessous.",
+      "cannot_connect": "Passerelle injoignable sur le port 443. Vérifiez l'adresse IP et la route réseau.",
+      "no_meters_found": "Aucun compteur trouvé sur la passerelle. Détails ci-dessous.",
+      "export_credentials_incomplete": "Renseignez le nom d'utilisateur et le mot de passe du second accès, ou laissez les deux champs vides pour passer l'étape.",
+      "export_invalid_auth": "Second accès (2.8.0) refusé par la passerelle (HTTP 401). Nom d'utilisateur ou mot de passe incorrect.",
+      "export_parsing_error": "Le second accès (2.8.0) a réussi, mais la page de réponse de la passerelle n'a pas pu être lue. Détails ci-dessous.",
+      "export_cannot_connect": "Second accès (2.8.0) : passerelle injoignable ou réponse inattendue. Détails ci-dessous.",
+      "export_no_meters_found": "Aucun compteur trouvé sur la passerelle avec le second accès (2.8.0)."
+    },
+    "abort": {
+      "already_configured": "Cette passerelle est déjà configurée.",
+      "reconfigure_successful": "Données de connexion mises à jour.",
+      "reauth_successful": "Identifiants mis à jour."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Modifier la sélection des compteurs et profils",
+        "data": {
+          "meter_ids": "Compteurs",
+          "tariff_ids": "Profils d'évaluation",
+          "scan_interval": "Intervalle d'interrogation"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Échec de la connexion à la passerelle."
+    }
+  },
+  "services": {
+    "import_history": {
+      "name": "Importer l'historique",
+      "description": "Import unique d'une série statistique historique corrigée pour le capteur 1-0:1.8.0 (soutirage). Deux modes : csv_path (import 1:1 d'un export TraveNetz, prioritaire) ou start_date+source_entity (interpolation mise à l'échelle entre un point de départ et la valeur actuelle).",
+      "fields": {
+        "csv_path": {
+          "name": "Chemin du fichier CSV (import 1:1)",
+          "description": "Chemin d'un fichier d'export TraveNetz déjà présent sur l'hôte HA, par exemple /config/imsys_export.csv. Importé 1:1, sans mise à l'échelle ni autre entité. Prioritaire sur start_date/source_entity si les deux sont indiqués."
+        },
+        "start_date": {
+          "name": "Date de début (mode mis à l'échelle uniquement)",
+          "description": "Date à laquelle la série historique doit commencer. Utilisée uniquement si csv_path n'est pas défini."
+        },
+        "start_value": {
+          "name": "Valeur de départ (kWh)",
+          "description": "Valeur cumulée correcte connue au début (start_date en mode mis à l'échelle, ou première ligne du CSV en mode csv_path ; 0 s'il commence à l'installation du compteur)."
+        },
+        "source_entity": {
+          "name": "Entité source (mode mis à l'échelle uniquement)",
+          "description": "Entité dont les statistiques fournissent l'évolution jour par jour pour l'interpolation (par exemple un autre compteur moins précis mais sans lacunes). Là où cette entité n'a pas de données (par exemple avant son installation), la période est interpolée uniformément. Utilisée uniquement si csv_path n'est pas défini."
+        },
+        "target_entity": {
+          "name": "Entité cible (facultatif)",
+          "description": "Capteur 1-0:1.8.0 dans lequel écrire. Détecté automatiquement si vide ; cela ne fonctionne que si une seule passerelle est configurée."
+        },
+        "monthly_kwh": {
+          "name": "Valeurs mensuelles connues (mode mis à l'échelle uniquement, facultatif)",
+          "description": "Correspondance « YYYY-MM » vers kWh pour les mois dont la consommation exacte est connue ; prioritaire sur l'estimation de l'entité source pour ce mois. Exemple : 2026-01 = 130.5, 2026-03 = 95"
+        },
+        "dry_run": {
+          "name": "Essai à blanc",
+          "description": "Si activé, calcule et renvoie seulement un résumé (avec répartition mensuelle) sans rien écrire dans les statistiques."
+        },
+        "obis": {
+          "name": "Code OBIS (facultatif)",
+          "description": "Code OBIS pour la détection automatique du capteur si aucune entité cible n'est indiquée. 1-0:1.8.0 (soutirage) ou 1-0:2.8.0 (injection)."
+        },
+        "clear_existing": {
+          "name": "Supprimer d'abord les statistiques existantes",
+          "description": "Mode CSV uniquement : supprime toutes les statistiques à long terme existantes du capteur avant l'import (y compris les valeurs antérieures au début du CSV, irréversible). Les valeurs en direct postérieures à la fin du CSV sont conservées."
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@ from .api import (
     PPCSmgwParsingError,
 )
 from .const import DOMAIN, MANUFACTURER, MODEL, VERSION
+from .texte import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -658,8 +659,12 @@ def build_device_info(coordinator: PPCSmgwCoordinator, entry: ConfigEntry) -> De
         model_id=f"Version: {VERSION}",
         name=f"PPC SMGW ({entry.data[CONF_HOST]})",
         configuration_url=f"https://{entry.data[CONF_HOST]}/",
-        sw_version=(f"PPC-Firmware {gateway_fw}" if gateway_fw else "PPC-Firmware unbekannt").upper(),
-        serial_number=(zaehleradresse or "unbekannt").upper(),
+        sw_version=(
+            f"PPC-Firmware {gateway_fw}"
+            if gateway_fw
+            else tr(coordinator.hass, "PPC-Firmware unbekannt")
+        ).upper(),
+        serial_number=(zaehleradresse or tr(coordinator.hass, "unbekannt")).upper(),
     )
 
 
