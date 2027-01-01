@@ -5,6 +5,13 @@ Die Versionsnummer muss immer mit `custom_components/lutarym_ppc_smgw/manifest.j
 ("version") und `custom_components/lutarym_ppc_smgw/const.py` (`VERSION`)
 übereinstimmen.
 
+## 2.9.6
+
+- Fix: Findet die Integration keine Messwerte, schreibt sie nicht mehr die ganze Antwort des Gateways mit
+  den Zähler-IDs als Warnung ins Protokoll. Der volle Text steht nur noch im Debug-Protokoll.
+- Dieses Release enthält auch den wöchentlichen Gateway Neustart und die Auswahl des Abrufintervalls aus 2.9.5.
+  Beides fehlte im veröffentlichten Release v2.9.5.
+
 ## 2.9.5
 
 - Neu: Optionaler wöchentlicher Gateway Neustart (Wochentag und Uhrzeit wählbar, Standard Sonntag 03:00,

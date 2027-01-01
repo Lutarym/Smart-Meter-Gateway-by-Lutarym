@@ -1,4 +1,4 @@
-# Integrationsversion: 2.9.5
+# Integrationsversion: 2.9.6
 """Config Flow für die PPC Smart Meter Gateway (iMSys) Integration."""
 
 from __future__ import annotations

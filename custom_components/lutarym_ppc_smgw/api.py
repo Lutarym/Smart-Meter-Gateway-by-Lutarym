@@ -1,4 +1,4 @@
-# Integrationsversion: 2.9.5
+# Integrationsversion: 2.9.6
 """Client für die HAN-Schnittstelle eines PPC LTE Smart Meter Gateways (SMGW).
 
 Das Gateway bietet keine "echte" REST-API, sondern nur das interne
@@ -408,12 +408,13 @@ class PPCSmgwClient:
             last_sync = self._extract_last_sync_timestamp(body)
             _LOGGER.warning(
                 "SMGW: Keine Messwert-Zeilen in der 'Zählerprofil'-Antwort "
-                "gefunden.%s Gesendete POST-Daten: %s. Voller HTML-Body "
-                "(Länge=%d): %s",
+                "gefunden.%s Länge der Antwort: %d Zeichen. Der volle HTML-Body "
+                "steht nur im Debug-Protokoll, er enthält Zähler-IDs.",
                 f" Letzte Synchronisation laut Gateway: {last_sync}." if last_sync else "",
-                post_data,
                 len(body),
-                body,
+            )
+            _LOGGER.debug(
+                "Gesendete POST-Daten: %s. Voller HTML-Body: %s", post_data, body
             )
             raise PPCSmgwConnectionError(
                 "Keine Messwert-Zeilen im HTML gefunden (evtl. hat sich das Layout des Gateways geändert).",
